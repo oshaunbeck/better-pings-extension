@@ -1,34 +1,33 @@
 package com.leaguepings;
 
+import java.io.ByteArrayInputStream;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.Clip;
-import javax.sound.sampled.FloatControl;
-import javax.sound.sampled.LineEvent;
 import lombok.extern.slf4j.Slf4j;
+import net.runelite.client.audio.AudioPlayer;
 
 /**
  * Short synthesized chimes, one per ping type, in the spirit of League's ping
- * sounds. Rendered to PCM on first use so the repo ships no audio assets.
+ * sounds. Rendered to an in-memory WAV on first use (so the repo ships no
+ * audio assets) and played through the client's AudioPlayer.
  */
 @Slf4j
 @Singleton
 class PingSounds
 {
-	private static final float SAMPLE_RATE = 44100f;
-	private static final AudioFormat FORMAT = new AudioFormat(SAMPLE_RATE, 16, 1, true, false);
+	private static final int SAMPLE_RATE = 44100;
 
+	private final AudioPlayer audioPlayer;
 	private final ScheduledExecutorService executor;
-	private final Map<PingType, byte[]> pcmCache = new ConcurrentHashMap<>();
+	private final Map<PingType, byte[]> wavCache = new ConcurrentHashMap<>();
 
 	@Inject
-	PingSounds(ScheduledExecutorService executor)
+	PingSounds(AudioPlayer audioPlayer, ScheduledExecutorService executor)
 	{
+		this.audioPlayer = audioPlayer;
 		this.executor = executor;
 	}
 
@@ -45,23 +44,10 @@ class PingSounds
 	{
 		try
 		{
-			byte[] pcm = pcmCache.computeIfAbsent(type, PingSounds::render);
-			Clip clip = AudioSystem.getClip();
-			clip.open(FORMAT, pcm, 0, pcm.length);
-			if (clip.isControlSupported(FloatControl.Type.MASTER_GAIN))
-			{
-				FloatControl gain = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
-				float db = (float) (20.0 * Math.log10(Math.max(0.02, volumePercent / 100.0)));
-				gain.setValue(Math.max(gain.getMinimum(), Math.min(gain.getMaximum(), db)));
-			}
-			clip.addLineListener(event ->
-			{
-				if (event.getType() == LineEvent.Type.STOP)
-				{
-					clip.close();
-				}
-			});
-			clip.start();
+			byte[] wav = wavCache.computeIfAbsent(type, PingSounds::renderWav);
+			// 100% -> 0 dB; lower volumes attenuate on a log scale
+			float gainDb = (float) (20.0 * Math.log10(Math.max(0.02, volumePercent / 100.0)));
+			audioPlayer.play(new ByteArrayInputStream(wav), gainDb);
 		}
 		catch (Exception ex)
 		{
@@ -94,7 +80,12 @@ class PingSounds
 		}
 	}
 
-	private static byte[] render(PingType type)
+	private static byte[] renderWav(PingType type)
+	{
+		return wrapWav(renderPcm(type));
+	}
+
+	private static byte[] renderPcm(PingType type)
 	{
 		double[][] notes = notesFor(type);
 		int gapMs = 25;
@@ -141,5 +132,51 @@ class PingSounds
 		}
 
 		return out;
+	}
+
+	/**
+	 * Wraps raw 16-bit mono PCM in a canonical 44-byte RIFF/WAVE header so
+	 * AudioPlayer can identify the format.
+	 */
+	private static byte[] wrapWav(byte[] pcm)
+	{
+		byte[] wav = new byte[44 + pcm.length];
+		writeAscii(wav, 0, "RIFF");
+		writeIntLE(wav, 4, 36 + pcm.length);
+		writeAscii(wav, 8, "WAVE");
+		writeAscii(wav, 12, "fmt ");
+		writeIntLE(wav, 16, 16); // fmt chunk size
+		writeShortLE(wav, 20, 1); // PCM
+		writeShortLE(wav, 22, 1); // mono
+		writeIntLE(wav, 24, SAMPLE_RATE);
+		writeIntLE(wav, 28, SAMPLE_RATE * 2); // byte rate
+		writeShortLE(wav, 32, 2); // block align
+		writeShortLE(wav, 34, 16); // bits per sample
+		writeAscii(wav, 36, "data");
+		writeIntLE(wav, 40, pcm.length);
+		System.arraycopy(pcm, 0, wav, 44, pcm.length);
+		return wav;
+	}
+
+	private static void writeAscii(byte[] buf, int offset, String text)
+	{
+		for (int i = 0; i < text.length(); i++)
+		{
+			buf[offset + i] = (byte) text.charAt(i);
+		}
+	}
+
+	private static void writeIntLE(byte[] buf, int offset, int value)
+	{
+		buf[offset] = (byte) (value & 0xFF);
+		buf[offset + 1] = (byte) ((value >> 8) & 0xFF);
+		buf[offset + 2] = (byte) ((value >> 16) & 0xFF);
+		buf[offset + 3] = (byte) ((value >> 24) & 0xFF);
+	}
+
+	private static void writeShortLE(byte[] buf, int offset, int value)
+	{
+		buf[offset] = (byte) (value & 0xFF);
+		buf[offset + 1] = (byte) ((value >> 8) & 0xFF);
 	}
 }

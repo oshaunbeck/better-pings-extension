@@ -50,19 +50,6 @@ public interface LeaguePingsConfig extends Config
 		return 6;
 	}
 
-	@ConfigItem(
-		keyName = "friendJoinOption",
-		name = "Friends list \"Join party\"",
-		description = "Right-clicking a name in your Friends list offers Join party, which joins that<br>"
-			+ "player's name-derived ping party - no passphrase needed. Host yours with ::pingparty.<br>"
-			+ "Note: anyone with this plugin who knows the name could join a derived party too.",
-		position = 4
-	)
-	default boolean friendJoinOption()
-	{
-		return true;
-	}
-
 	@ConfigSection(
 		name = "Alerts",
 		description = "Extra feedback when a ping is sent or received.",

@@ -1,4 +1,4 @@
-# League Style Pings
+# Better Pings
 
 League of Legends style semantic pings for the RuneLite **Party** system.
 
@@ -28,24 +28,12 @@ Every ping shows for all party members running this plugin:
 Chat lines, minimap blips, and sounds (plus volume) can each be toggled off in the
 plugin config.
 
-## Parties without passphrases
-
-No more copy-pasting passphrases:
-
-1. The host types `::pingparty` - this hosts a party derived from their name.
-2. Everyone else right-clicks the host's name in their **Friends list** and picks
-   **Join party**. That's it.
-3. `::pingparty <name>` also joins someone's party by name, for anyone not on your list.
-
-Derived passphrases are computed from the host's name, so anyone running this plugin
-who knows the name could join that party too. For a fully private group, create a normal
-party with a passphrase in the Party panel instead - pings work identically either way.
-The Friends list option can be turned off in the config.
-
 ## Requirements & notes
 
 - You need to be in a **party** (the built-in Party plugin's side panel) for pings to reach
   other players. Everyone who should *see* the pings needs this plugin installed too.
+  Tip: the Party panel is RuneLite UI, so Ctrl+V paste works there - share the passphrase
+  over Discord and everyone pastes it straight into the panel.
 - Members without League Pings simply see nothing - or enable **Vanilla fallback ping**
   in the config to also send a standard party tile-ping with every wheel ping.
 - The built-in Party plugin's own "Ping hotkey" is unset by default. If you bind it to the

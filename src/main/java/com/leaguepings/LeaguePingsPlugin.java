@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
@@ -17,16 +16,11 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
-import net.runelite.api.MenuAction;
 import net.runelite.api.Player;
 import net.runelite.api.Tile;
 import net.runelite.api.coords.WorldPoint;
-import net.runelite.api.events.CommandExecuted;
 import net.runelite.api.events.FocusChanged;
 import net.runelite.api.events.GameStateChanged;
-import net.runelite.api.events.MenuEntryAdded;
-import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.widgets.WidgetUtil;
 import net.runelite.client.chat.ChatMessageBuilder;
 import net.runelite.client.chat.ChatMessageManager;
 import net.runelite.client.chat.QueuedMessage;
@@ -43,11 +37,10 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.plugins.party.messages.TilePing;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.HotkeyListener;
-import net.runelite.client.util.Text;
 
 @Slf4j
 @PluginDescriptor(
-	name = "League Style Pings",
+	name = "Better Pings",
 	description = "League of Legends style ping wheel for parties - hold Alt and click a tile to call "
 		+ "Danger, Pray melee, Pray magic or Pray ranged",
 	tags = {"party", "ping", "pings", "wheel", "pvm", "raids", "prayer", "communication", "lol"}
@@ -267,94 +260,6 @@ public class LeaguePingsPlugin extends Plugin
 			wheelSession = null;
 			activePings.clear();
 		}
-	}
-
-	@Subscribe
-	public void onMenuEntryAdded(MenuEntryAdded event)
-	{
-		if ((event.getType() != MenuAction.CC_OP.getId() && event.getType() != MenuAction.CC_OP_LOW_PRIORITY.getId())
-			|| !config.friendJoinOption())
-		{
-			return;
-		}
-
-		final int groupId = WidgetUtil.componentToInterface(event.getActionParam1());
-		if (groupId == InterfaceID.FRIENDS && event.getOption().equals("Delete"))
-		{
-			client.createMenuEntry(-2)
-				.setOption("Join party")
-				.setTarget(event.getTarget())
-				.setType(MenuAction.RUNELITE)
-				.setIdentifier(event.getIdentifier())
-				.onClick(e -> joinDerivedParty(Text.removeTags(e.getTarget())));
-		}
-	}
-
-	@Subscribe
-	public void onCommandExecuted(CommandExecuted event)
-	{
-		if (!"pingparty".equalsIgnoreCase(event.getCommand()))
-		{
-			return;
-		}
-
-		String[] args = event.getArguments();
-		if (args != null && args.length > 0)
-		{
-			joinDerivedParty(String.join(" ", args));
-			return;
-		}
-
-		Player local = client.getLocalPlayer();
-		if (local == null || local.getName() == null)
-		{
-			info("Log in first, then use ::pingparty to host your ping party.");
-			return;
-		}
-		joinDerivedParty(local.getName());
-	}
-
-	/**
-	 * Joins the party whose passphrase derives from the given player's name.
-	 * Hosting is just joining your own derived party; friends then join it by
-	 * right-clicking your name - no passphrase is ever exchanged.
-	 */
-	private void joinDerivedParty(String ownerName)
-	{
-		String cleanName = Text.toJagexName(Text.removeTags(ownerName));
-		String passphrase = derivedPassphrase(cleanName);
-
-		if (passphrase.equals(party.getPartyPassphrase()))
-		{
-			info("Already in " + cleanName + "'s ping party.");
-			return;
-		}
-
-		party.changeParty(passphrase);
-
-		Player local = client.getLocalPlayer();
-		boolean hosting = local != null && local.getName() != null
-			&& Text.toJagexName(local.getName()).equalsIgnoreCase(cleanName);
-		info(hosting
-			? "Hosting your ping party. Friends with this plugin can right-click your name and choose Join party."
-			: "Joined " + cleanName + "'s ping party.");
-	}
-
-	private static String derivedPassphrase(String playerName)
-	{
-		String cleaned = playerName
-			.toLowerCase(Locale.ROOT)
-			.replace(' ', '-')
-			.replaceAll("[^a-z0-9-]", "");
-		return "league-" + cleaned;
-	}
-
-	private void info(String message)
-	{
-		chatMessageManager.queue(QueuedMessage.builder()
-			.type(ChatMessageType.GAMEMESSAGE)
-			.value("[Ping] " + message)
-			.build());
 	}
 
 	@Subscribe

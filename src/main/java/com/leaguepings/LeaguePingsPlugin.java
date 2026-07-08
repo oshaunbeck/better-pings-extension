@@ -265,7 +265,7 @@ public class LeaguePingsPlugin extends Plugin
 	@Subscribe
 	public void onLeaguePing(LeaguePing ping)
 	{
-		if (ping.getType() == null || ping.getPoint() == null)
+		if (ping.getPingType() == null || ping.getPoint() == null)
 		{
 			// message from a newer plugin version with an unknown ping type
 			return;
@@ -284,7 +284,7 @@ public class LeaguePingsPlugin extends Plugin
 			? member.getDisplayName()
 			: "Party member";
 
-		addPing(ping.getType(), ping.getPoint(), name, false);
+		addPing(ping.getPingType(), ping.getPoint(), name, false);
 	}
 
 	private void sendPing(PingType type, WorldPoint point)

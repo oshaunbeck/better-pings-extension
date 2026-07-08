@@ -2,8 +2,13 @@
 
 League of Legends style semantic pings for the RuneLite **Party** system.
 
-Hold **Alt** (configurable) and **click a tile** to open a radial ping wheel. Drag onto an
-option and release to send it to your party:
+![Better Pings in action](docs/better-pings-in-action.gif)
+
+Hold **Alt** (configurable) and **click a tile** to open a radial ping wheel:
+
+![The ping wheel](docs/better-pings-wheel.png)
+
+Drag onto an option and release to send it to your party:
 
 | Ping | Meaning | Color |
 |---|---|---|

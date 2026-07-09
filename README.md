@@ -37,13 +37,14 @@ plugin config.
 
 - You need to be in a **party** (the built-in Party plugin's side panel) for pings to reach
   other players. Everyone who should *see* the pings needs this plugin installed too.
-  Tip: the Party panel is RuneLite UI, so Ctrl+V paste works there - share the passphrase
-  over Discord and everyone pastes it straight into the panel.
 - Members without League Pings simply see nothing - or enable **Vanilla fallback ping**
   in the config to also send a standard party tile-ping with every wheel ping.
 - The built-in Party plugin's own "Ping hotkey" is unset by default. If you bind it to the
   same key as League Pings, the wheel takes over (this plugin consumes the click first).
 - Pings work outside parties too (shown only to you), which is handy for trying out the wheel.
+- Don't want pings touching your clicks? Enable **Hotkey-only wheel**: hold the key to open
+  the wheel at your cursor, aim by moving the mouse, release the key to ping. Clicks pass
+  straight through to the game, and a quick key tap sends your quick ping.
 
 ## Development
 

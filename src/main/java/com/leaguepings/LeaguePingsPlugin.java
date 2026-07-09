@@ -112,12 +112,51 @@ public class LeaguePingsPlugin extends Plugin
 		public void hotkeyPressed()
 		{
 			hotkeyDown = true;
+
+			if (config.hotkeyOnlyWheel() && wheelSession == null && client.getGameState() == GameState.LOGGED_IN)
+			{
+				Tile tile = client.getSelectedSceneTile();
+				net.runelite.api.Point mouse = client.getMouseCanvasPosition();
+				if (tile != null && mouse != null && mouse.getX() != -1)
+				{
+					wheelSession = new WheelSession(new Point(mouse.getX(), mouse.getY()), tile.getWorldLocation(), true);
+				}
+			}
 		}
 
 		@Override
 		public void hotkeyReleased()
 		{
 			hotkeyDown = false;
+
+			WheelSession session = wheelSession;
+			if (session != null && session.keyOnly)
+			{
+				wheelSession = null;
+
+				PingType selected = hoveredType(session.center, session.getDrag());
+				if (selected == null)
+				{
+					selected = config.quickPing().getPingType();
+				}
+				if (selected != null)
+				{
+					sendPing(selected, session.target);
+				}
+			}
+		}
+
+		@Override
+		public void focusLost()
+		{
+			// alt-tab and the like: close the wheel without pinging, before
+			// super's focusLost invokes hotkeyReleased
+			WheelSession session = wheelSession;
+			if (session != null && session.keyOnly)
+			{
+				wheelSession = null;
+			}
+			super.focusLost();
 		}
 	};
 
@@ -133,8 +172,15 @@ public class LeaguePingsPlugin extends Plugin
 
 			consumeNextClick = false;
 
-			if (wheelSession != null)
+			WheelSession session = wheelSession;
+			if (session != null)
 			{
+				if (session.keyOnly)
+				{
+					// keyboard-opened wheel: clicks pass through untouched so
+					// pinging never blocks movement
+					return e;
+				}
 				// a second button while the wheel is open cancels it
 				if (!SwingUtilities.isLeftMouseButton(e))
 				{
@@ -145,12 +191,13 @@ public class LeaguePingsPlugin extends Plugin
 				return e;
 			}
 
-			if (hotkeyDown && SwingUtilities.isLeftMouseButton(e) && client.getGameState() == GameState.LOGGED_IN)
+			if (hotkeyDown && !config.hotkeyOnlyWheel()
+				&& SwingUtilities.isLeftMouseButton(e) && client.getGameState() == GameState.LOGGED_IN)
 			{
 				Tile tile = client.getSelectedSceneTile();
 				if (tile != null)
 				{
-					wheelSession = new WheelSession(e.getPoint(), tile.getWorldLocation());
+					wheelSession = new WheelSession(e.getPoint(), tile.getWorldLocation(), false);
 					consumeNextClick = true;
 					e.consume();
 				}
@@ -166,7 +213,21 @@ public class LeaguePingsPlugin extends Plugin
 			if (session != null)
 			{
 				session.setDrag(e.getPoint());
-				e.consume();
+				if (!session.keyOnly)
+				{
+					e.consume();
+				}
+			}
+			return e;
+		}
+
+		@Override
+		public MouseEvent mouseMoved(MouseEvent e)
+		{
+			WheelSession session = wheelSession;
+			if (session != null)
+			{
+				session.setDrag(e.getPoint());
 			}
 			return e;
 		}
@@ -175,7 +236,7 @@ public class LeaguePingsPlugin extends Plugin
 		public MouseEvent mouseReleased(MouseEvent e)
 		{
 			WheelSession session = wheelSession;
-			if (session != null && SwingUtilities.isLeftMouseButton(e))
+			if (session != null && !session.keyOnly && SwingUtilities.isLeftMouseButton(e))
 			{
 				wheelSession = null;
 
@@ -416,12 +477,14 @@ public class LeaguePingsPlugin extends Plugin
 	{
 		final Point center;
 		final WorldPoint target;
+		final boolean keyOnly; // opened by the hotkey alone (vs hotkey+click)
 		private volatile Point drag;
 
-		WheelSession(Point center, WorldPoint target)
+		WheelSession(Point center, WorldPoint target, boolean keyOnly)
 		{
 			this.center = center;
 			this.target = target;
+			this.keyOnly = keyOnly;
 			this.drag = center;
 		}
 

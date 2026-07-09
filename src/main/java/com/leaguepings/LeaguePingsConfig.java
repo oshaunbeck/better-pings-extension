@@ -26,11 +26,24 @@ public interface LeaguePingsConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "quickPing",
-		name = "Quick-click ping",
-		description = "Ping sent when you click without dragging onto a wheel option,<br>"
-			+ "like a quick Alt+click in League.",
+		keyName = "hotkeyOnlyWheel",
+		name = "Hotkey-only wheel",
+		description = "Open the wheel by just holding the hotkey - no clicking. Aim by moving the mouse<br>"
+			+ "and release the key to ping the tile you hovered when it opened. Mouse clicks pass<br>"
+			+ "through to the game, so pinging never interferes with movement.",
 		position = 2
+	)
+	default boolean hotkeyOnlyWheel()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "quickPing",
+		name = "Quick ping",
+		description = "Ping sent without choosing a wheel option: a quick hotkey+click,<br>"
+			+ "or a quick hotkey tap in hotkey-only mode.",
+		position = 3
 	)
 	default QuickPing quickPing()
 	{
@@ -43,7 +56,7 @@ public interface LeaguePingsConfig extends Config
 		keyName = "pingDuration",
 		name = "Ping duration",
 		description = "How long pings stay visible in the scene and on the minimap.",
-		position = 3
+		position = 4
 	)
 	default int pingDuration()
 	{
